@@ -1,0 +1,15 @@
+{
+  "name": "shoal-ferry-tide-calendar",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "浅滩渡口日历：带独立图形入口的潮汐通行指挥项目",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test 'test/**/*.test.js'",
+    "smoke": "node scratch/gui-smoke.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

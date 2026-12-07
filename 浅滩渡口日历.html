@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>浅滩渡口日历 · 潮汐通行</title>
+<style>
+  :root {
+    --sea: #0e2a47;
+    --sea2: #16456f;
+    --sand: #d9c49a;
+    --ink: #e8f1f8;
+    --muted: #93b4cf;
+    --ok: #46c46e;
+    --wait: #e8a33d;
+    --bad: #e05d5d;
+    --panel: #123557;
+    --line: #2a5a86;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    background: linear-gradient(180deg, #0a2138, #0e2a47);
+    color: var(--ink);
+    font-size: 13px;
+  }
+  header {
+    padding: 10px 18px;
+    background: rgba(8, 26, 44, .9);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  header h1 { font-size: 17px; margin: 0; letter-spacing: 1px; }
+  header .clock-big { font-variant-numeric: tabular-nums; font-size: 20px; color: #8fd3ff; }
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 12px;
+    padding: 12px;
+  }
+  .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .panel h2 {
+    margin: 0 0 8px;
+    font-size: 13px;
+    color: #b7d8f2;
+    font-weight: 600;
+    letter-spacing: .5px;
+  }
+  canvas { width: 100%; display: block; border-radius: 8px; background: var(--sea); }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button, select {
+    background: var(--sea2);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 6px 11px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  button:hover { background: #1d5a8f; }
+  button.primary { background: #1d6fb8; border-color: #3b93dd; }
+  button.danger { background: #8a3b3b; border-color: #c16161; }
+  input[type=range] { flex: 1; min-width: 160px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { padding: 5px 6px; border-bottom: 1px solid rgba(255,255,255,.08); text-align: left; }
+  th { color: var(--muted); font-weight: 500; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pill { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 11px; }
+  .pill.ok { background: rgba(70,196,110,.2); color: var(--ok); }
+  .pill.wait { background: rgba(232,163,61,.2); color: var(--wait); }
+  .pill.bad { background: rgba(224,93,93,.2); color: var(--bad); }
+  .log {
+    height: 150px;
+    overflow-y: auto;
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 11px;
+    line-height: 1.55;
+    background: rgba(5,18,32,.6);
+    border-radius: 8px;
+    padding: 7px 9px;
+  }
+  .log .ev-wait { color: var(--wait); }
+  .log .ev-ok { color: var(--ok); }
+  .log .ev-bad { color: var(--bad); }
+  .log .ev-info { color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat { background: rgba(255,255,255,.05); border-radius: 8px; padding: 7px 9px; }
+  .stat .k { color: var(--muted); font-size: 11px; }
+  .stat .v { font-size: 17px; font-variant-numeric: tabular-nums; }
+  .small { font-size: 11px; color: var(--muted); }
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .compare .box { background: rgba(255,255,255,.04); border-radius: 8px; padding: 8px; }
+  .delta-up { color: var(--bad); }
+  .delta-down { color: var(--ok); }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:11px; color:var(--muted); margin-top:6px;}
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; }
+  .tabs { display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;}
+  .tabs button.active { background:#1d6fb8; border-color:#3b93dd;}
+  .hidden { display:none; }
+  footer { padding: 8px 18px 18px; color: var(--muted); font-size: 11px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>浅滩渡口日历 · 潮汐通行指挥台</h1>
+  <span class="clock-big" id="clockLabel">--:--</span>
+  <div class="controls">
+    <button id="back15">−15 分</button>
+    <button id="fwd15">+15 分</button>
+    <button id="fwd60">+1 时</button>
+    <input type="range" id="clockSlider" min="0" max="1440" step="5" value="330">
+    <button id="resetClock" class="danger">重置时钟</button>
+  </div>
+</header>
+
+<div class="layout">
+  <div class="col">
+    <div class="panel">
+      <h2>渡船游戏地图（两条可停靠航路）</h2>
+      <canvas id="mapCanvas" width="640" height="300"></canvas>
+      <div class="legend">
+        <span><i style="background:#46c46e"></i>潮窗开放</span>
+        <span><i style="background:#e8a33d"></i>候航/封闭</span>
+        <span><i style="background:#e05d5d"></i>不可通行</span>
+        <span><i style="background:#d9c49a"></i>码头/候船位（数字为容量）</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>潮位曲线与通行区间（当前时刻竖线）</h2>
+      <canvas id="tideCanvas" width="640" height="180"></canvas>
+    </div>
+
+    <div class="panel">
+      <div class="tabs">
+        <button data-tab="command" class="active">指挥渡船</button>
+        <button data-tab="resume">存点续行</button>
+        <button data-tab="perturb">单输入并排核对</button>
+      </div>
+
+      <div id="tab-command">
+        <div class="controls" style="margin-bottom:8px">
+          <label>船号 <select id="boatSelect"><option value="船甲">船甲</option><option value="船乙">船乙</option></select></label>
+          <label>航路 <select id="routeSelect"></select></label>
+          <button id="launchBtn" class="primary">按当前时钟离港</button>
+        </div>
+        <div id="planBox"></div>
+        <div class="controls" style="margin-top:8px">
+          <label>泊位承诺 <select id="berthSelect"></select></label>
+          <button id="cancelBerthBtn" class="danger">撤销所选泊位</button>
+          <span class="small" id="cancelHint"></span>
+        </div>
+      </div>
+
+      <div id="tab-resume" class="hidden">
+        <div class="controls">
+          <label>存点航班 <select id="saveFlightSelect"></select></label>
+          <button id="saveBtn">在当前航段边界存点</button>
+          <button id="resumeBtn" class="primary">从存点续行（余段重新验算）</button>
+        </div>
+        <div id="resumeBox" class="small" style="margin-top:8px"></div>
+      </div>
+
+      <div id="tab-perturb" class="hidden">
+        <div class="controls">
+          <label>只改一处输入
+            <select id="perturbPath">
+              <option value="tides.B.offset">潮区B 高潮时刻 offset</option>
+              <option value="tides.A.offset">潮区A 高潮时刻 offset</option>
+              <option value="thresholds.B">潮区B 通行阈值</option>
+              <option value="legMinutes.short2">短线第二段时长</option>
+            </select>
+          </label>
+          <button id="perturbBtn" class="primary">并排核对候航长度</button>
+        </div>
+        <div id="perturbBox" class="compare" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="panel">
+      <h2>局内目标 · 浅滩日运</h2>
+      <div class="grid2">
+        <div class="stat"><div class="k">来回进度</div><div class="v" id="goalProgress">0/3</div></div>
+        <div class="stat"><div class="k">总分</div><div class="v" id="goalScore">0</div></div>
+      </div>
+      <div class="small" id="goalSummary" style="margin-top:6px"></div>
+    </div>
+
+    <div class="panel">
+      <h2>逐航班候航长度（随世界钟视图变化）</h2>
+      <table id="waitTable">
+        <thead><tr><th>航班</th><th>船</th><th>航路</th><th>状态</th><th class="num">候航(分)</th><th class="num">靠岸</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <h2>局部可行 vs 整段可行</h2>
+      <table id="zoneTable">
+        <thead><tr><th>航段</th><th>潮区</th><th>局部</th><th>整段衔接</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <h2>指挥日志</h2>
+      <div class="log" id="logBox"></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  潮位曲线 level(t)=base+amp·cos(2π(t−offset)/period)；航程必须完全落在有效潮窗内，否则进入安全等候点候航。
+  离港前撤销立即归还泊位；离港后的迟到撤销保留占用至在途船实际离泊。
+</footer>
+
+<script type="module" src="./web/app.js"></script>
+</body>
+</html>

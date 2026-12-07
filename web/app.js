@@ -8,6 +8,7 @@ import { Replay } from '../src/core/replay.js';
 import { FerryObjective } from '../src/core/game.js';
 import { expectedWaitTable, perturbOneInput } from '../src/core/analysis.js';
 import { fmt, fmtDur, clockLabel } from '../src/core/time.js';
+import { initDarkroomUI } from './postcardUI.js';
 
 const clone = (v) => (typeof structuredClone === 'function'
   ? structuredClone(v)
@@ -409,12 +410,15 @@ function bind() {
     btn.addEventListener('click', () => {
       activeTab = btn.dataset.tab;
       document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('active', b === btn));
-      for (const t of ['command', 'resume', 'perturb']) {
+      for (const t of ['command', 'resume', 'perturb', 'darkroom']) {
         $(`tab-${t}`).classList.toggle('hidden', t !== activeTab);
       }
+      if (activeTab === 'darkroom' && darkroomUI) darkroomUI.refresh();
     });
   });
 }
+
+const darkroomUI = initDarkroomUI($);
 
 bind();
 refreshAll();

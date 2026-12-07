@@ -107,6 +107,17 @@
   .tabs { display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;}
   .tabs button.active { background:#1d6fb8; border-color:#3b93dd;}
   .hidden { display:none; }
+  .dr-stage { background: rgba(5,18,32,.6); border-radius: 8px; padding: 8px; }
+  .dr-stage-title { color: var(--muted); font-size: 11px; margin-bottom: 6px; }
+  .dr-stage canvas { background: #0a1828; }
+  .dr-paper { background: rgba(255,255,255,.05); border-radius: 8px; padding: 8px; min-height: 70px; }
+  .dr-paper h3 { margin: 0 0 5px; font-size: 12px; color: #b7d8f2; font-weight: 600; }
+  .dr-paper .tag { font-size: 11px; color: var(--muted); }
+  .dr-paper.gone { opacity: .45; }
+  .dr-reveal { margin-top: 8px; border: 1px solid #3b93dd; border-radius: 8px; padding: 10px; background: rgba(29,111,184,.18); }
+  .dr-reveal h3 { margin: 0 0 6px; font-size: 13px; color: #8fd3ff; }
+  .dr-reveal .sig { font-size: 16px; color: var(--ok); font-weight: 700; letter-spacing: 2px; }
+  .dr-ref { margin-top: 8px; border: 1px dashed var(--line); border-radius: 8px; padding: 7px 9px; color: var(--muted); }
   footer { padding: 8px 18px 18px; color: var(--muted); font-size: 11px; }
 </style>
 </head>
@@ -146,6 +157,7 @@
         <button data-tab="command" class="active">指挥渡船</button>
         <button data-tab="resume">存点续行</button>
         <button data-tab="perturb">单输入并排核对</button>
+        <button data-tab="darkroom">老码头明信片暗房</button>
       </div>
 
       <div id="tab-command">
@@ -184,6 +196,50 @@
           <button id="perturbBtn" class="primary">并排核对候航长度</button>
         </div>
         <div id="perturbBox" class="compare" style="margin-top:8px"></div>
+      </div>
+
+      <div id="tab-darkroom" class="hidden">
+        <div class="controls" style="margin-bottom:8px">
+          <label>暗房素材
+            <select id="drMaterial">
+              <option value="salt-spray">盐雾底片套（潮水有信 · 阿屿）</option>
+              <option value="lighthouse">灯塔底片套（灯塔未眠 · 晚舟）</option>
+            </select>
+          </label>
+          <label class="small"><input type="checkbox" id="drHints" checked> 辅助提示</label>
+          <button id="drReplay">复演重开</button>
+        </div>
+
+        <div class="controls" style="margin-bottom:8px">
+          <button id="drStack" class="primary">① 叠干湿底片</button>
+          <button id="drExposeMsg">② 晒第一张留言</button>
+          <button id="drTideSwap">③ 退潮换纸</button>
+          <button id="drExposeSig">④ 再晒倒印落款</button>
+        </div>
+        <div class="controls" style="margin-bottom:8px">
+          <button id="drReadName">⑤甲 末张纸辨寄件名</button>
+          <button id="drKeepReply">⑤乙 末张纸留回信版</button>
+          <button id="drFlip">翻转纸面（倒印⇄正读）</button>
+        </div>
+
+        <div id="drHint" class="small" style="margin-bottom:8px; color:var(--wait)"></div>
+
+        <div class="dr-stage">
+          <div class="dr-stage-title">黑房台面（俯视，孔位/感光点）</div>
+          <canvas id="drCanvas" width="600" height="220"></canvas>
+          <div class="legend">
+            <span><i style="background:#8fd3ff"></i>干底片孔位</span>
+            <span><i style="background:#ffd166"></i>湿底片孔位</span>
+            <span><i style="background:#46c46e"></i>透光/感光</span>
+            <span><i style="background:#e05d5d"></i>倒印落款（湿片独有）</span>
+            <span><i style="background:#555"></i>无孔纸面</span>
+          </div>
+        </div>
+
+        <div id="drPapers" class="grid2" style="margin-top:8px"></div>
+        <div id="drReveal" class="dr-reveal hidden"></div>
+        <div id="drReference" class="dr-ref small"></div>
+        <div id="drLedger" class="small" style="margin-top:6px"></div>
       </div>
     </div>
   </div>

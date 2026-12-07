@@ -9,4 +9,7 @@ export * from './worldclock.js';
 export * from './replay.js';
 export * from './game.js';
 export * from './analysis.js';
+export * from './postcardFont.js';
+export * from './postcardMaterials.js';
+export * from './postcardDarkroom.js';
 export { buildCalendar, DEFAULT_PARAMS } from './calendar.js';
